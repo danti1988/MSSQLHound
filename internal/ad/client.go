@@ -1029,12 +1029,18 @@ func (c *Client) ResolveComputerSID(computerName string) (string, error) {
 		return cached.SID, nil
 	}
 
+	// SPNs name the host by FQDN, which sAMAccountName never holds.
+	filter := fmt.Sprintf("(&(objectClass=computer)(sAMAccountName=%s))", ldap.EscapeFilter(samName))
+	if strings.Contains(computerName, ".") {
+		filter = fmt.Sprintf("(&(objectClass=computer)(dNSHostName=%s))", ldap.EscapeFilter(computerName))
+	}
+
 	searchRequest := ldap.NewSearchRequest(
 		c.baseDN,
 		ldap.ScopeWholeSubtree,
 		ldap.NeverDerefAliases,
 		1, 0, false,
-		fmt.Sprintf("(&(objectClass=computer)(sAMAccountName=%s))", ldap.EscapeFilter(samName)),
+		filter,
 		[]string{"sAMAccountName", "objectSid"},
 		nil,
 	)
